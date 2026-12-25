@@ -1,10 +1,53 @@
-# ChatGPT 订阅教程（万事达卡 / VISA + Google Play）
+<h1 align="center">ChatGPT 订阅教程</h1>
 
-保姆级安卓教程：从自建 SOCKS5 网络节点、准备卡片和 Google 账号，到在 Google Play 订阅 ChatGPT Plus，再到取消自动续费。
+<p align="center">
+  <strong>万事达卡 / VISA + Google Play · 安卓保姆级教程</strong><br>
+  从自建 SOCKS5 网络节点、准备卡片和 Google 账号，到在 Google Play 订阅 ChatGPT Plus，再到取消自动续费。
+</p>
+
+<p align="center">
+  <a href="#1-准备网络自建-socks5--flclash">准备网络</a> ·
+  <a href="#2-办一张-mastercardvisa-卡">办卡</a> ·
+  <a href="#3-打开手机的-google-基础服务">Google 服务</a> ·
+  <a href="#4-注册-google-账号">Google 账号</a> ·
+  <a href="#5-在-google-play-绑定卡片">绑卡</a> ·
+  <a href="#6-下载-chatgpt-并订阅-plus">订阅 Plus</a> ·
+  <a href="#7-取消自动续费别白扣钱">取消续费</a> ·
+  <a href="#8-常见问题与安全提醒">常见问题</a> ·
+  <a href="#附录一键脚本说明">脚本附录</a>
+</p>
+
+<p align="center">
+  <code>安卓教程</code>
+  <code>Mastercard / VISA</code>
+  <code>Google Play</code>
+  <code>Ubuntu 24.04</code>
+  <code>SOCKS5 + FlClash</code>
+</p>
 
 > 本教程是个人经验分享，不是 OpenAI、Google 或任何银行的官方文档。套餐、价格、界面和地区可用性会变化，请以 App 和官网实时显示为准；请遵守所在地区法律及服务条款。不要向任何人泄露密码、验证码、卡号或安全码。
+>
+> 本教程讲安卓，苹果的下一期再讲。
 
-本教程讲安卓，苹果的下一期再讲。
+## 目录
+
+- [整体流程](#整体流程)
+- [1. 准备网络：自建 SOCKS5 + FlClash](#1-准备网络自建-socks5--flclash)
+  - [1.1 购买 VPS](#11-购买-vps)
+  - [1.2 用 GMSSH 连接服务器](#12-用-gmssh-连接服务器)
+  - [1.3 执行一键部署脚本](#13-执行一键部署脚本)
+  - [1.4 把订阅导入 FlClash](#14-把订阅导入-flclash)
+- [2. 办一张 Mastercard／VISA 卡](#2-办一张-mastercardvisa-卡)
+- [3. 打开手机的 Google 基础服务](#3-打开手机的-google-基础服务)
+- [4. 注册 Google 账号](#4-注册-google-账号)
+- [5. 在 Google Play 绑定卡片](#5-在-google-play-绑定卡片)
+- [6. 下载 ChatGPT 并订阅 Plus](#6-下载-chatgpt-并订阅-plus)
+- [7. 取消自动续费，别白扣钱](#7-取消自动续费别白扣钱)
+- [8. 常见问题与安全提醒](#8-常见问题与安全提醒)
+- [附录：一键脚本说明](#附录一键脚本说明)
+  - [它会做什么](#它会做什么)
+  - [常用命令](#常用命令)
+  - [排错速查](#排错速查)
 
 ## 整体流程
 
