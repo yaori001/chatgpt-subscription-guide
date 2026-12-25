@@ -4,8 +4,8 @@
 # 支持系统：Ubuntu 24.04（需要 root 权限和 systemd）。
 #
 # 用法：
-#   curl -fsSL https://raw.githubusercontent.com/yaori001/vpn-proxy-setup-guide/main/install.sh | sudo bash
-#   curl -fsSL https://raw.githubusercontent.com/yaori001/vpn-proxy-setup-guide/main/install.sh | sudo bash -s -- --reset
+#   curl -fsSL https://github.com/yaori001/chatgpt-subscription-guide/raw/main/install.sh | sudo bash
+#   curl -fsSL https://github.com/yaori001/chatgpt-subscription-guide/raw/main/install.sh | sudo bash -s -- --reset
 #
 set -Eeuo pipefail
 umask 077
@@ -512,7 +512,7 @@ FlClash 操作：配置 → 添加配置 → 从链接导入 → 粘贴上面的
   查看代理日志：journalctl -u danted -n 50 --no-pager
   重启代理：systemctl restart danted
   重新生成密码和订阅链接：
-    curl -fsSL https://raw.githubusercontent.com/yaori001/vpn-proxy-setup-guide/main/install.sh | sudo bash -s -- --reset
+    curl -fsSL https://github.com/yaori001/chatgpt-subscription-guide/raw/main/install.sh | sudo bash -s -- --reset
 EOF
 install -o root -g root -m 0600 "$INFO_TMP" "$INFO_FILE"
 rm -f "$INFO_TMP"

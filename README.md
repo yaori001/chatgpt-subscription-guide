@@ -43,7 +43,7 @@
 在 GMSSH 的终端里粘贴下面整行命令并回车：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yaori001/chatgpt-subscription-guide/main/install.sh | sudo bash
+curl -fsSL https://github.com/yaori001/chatgpt-subscription-guide/raw/main/install.sh | sudo bash
 ```
 
 等待脚本自动安装并自检。最后看到 `SOCKS5 代理部署成功`，把 **FlClash 订阅链接** 下面那一整行复制下来：
@@ -154,7 +154,7 @@ sudo systemctl status danted socks5-sub --no-pager
 sudo journalctl -u danted -n 50 --no-pager
 
 # 重新生成密码和订阅链接（旧链接立即失效）
-curl -fsSL https://raw.githubusercontent.com/yaori001/chatgpt-subscription-guide/main/install.sh | sudo bash -s -- --reset
+curl -fsSL https://github.com/yaori001/chatgpt-subscription-guide/raw/main/install.sh | sudo bash -s -- --reset
 ```
 
 ### 排错速查
