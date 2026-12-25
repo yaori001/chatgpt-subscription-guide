@@ -505,6 +505,7 @@ cat > "$INFO_TMP" <<EOF
 FlClash 订阅链接：
 ${SUBSCRIPTION_URL}
 
+FlClash 下载：https://github.com/concord-net/FlClash/releases/
 FlClash 操作：配置 → 添加配置 → 从链接导入 → 粘贴上面的链接 → 导入 → 启用配置。
 
 管理命令：
@@ -533,7 +534,8 @@ ${SUBSCRIPTION_URL}
 出口 IP 自检：${proxy_exit_ip}（通过）
 
 下一步：
-  1. 打开 FlClash → 配置 → 添加配置 → 从链接导入
+  1. 打开 FlClash（官方下载：https://github.com/concord-net/FlClash/releases/）
+     → 配置 → 添加配置 → 从链接导入
   2. 粘贴上面的订阅链接并导入，选中配置后启动
   3. 节点分组选 PROXY，即可通过这台 VPS 上网
 

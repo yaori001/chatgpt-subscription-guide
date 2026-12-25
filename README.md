@@ -72,6 +72,8 @@ https://github.com/user-attachments/assets/6cd0e696-3140-41bb-9519-c27474eec617
 
 如果手机已经能正常使用 Google Play 和 ChatGPT，可以跳过这一节。这一节只是一小部分，完整订阅步骤从第 2 节开始。
 
+> 梯子软件使用 **FlClash**，请到 [concord-net/FlClash Releases](https://github.com/concord-net/FlClash/releases/) 下载对应系统的安装包。
+
 ### 1.1 购买 VPS
 
 1. 打开教程购买入口：<https://www.1zero.cn/tianyiZCQMHQBW>，随便点开一个产品。如果你还没有服务器，可以在这里用我的链接购买，我能获得一点微薄的收益。
@@ -149,7 +151,7 @@ http://你的服务器公网IP:8787/sub/一串随机字符.yaml
 
 ### 1.4 把订阅导入 FlClash
 
-在手机打开 FlClash → 配置／订阅 → 添加配置 → 从链接导入 → 粘贴刚才的订阅链接 → 导入。选中新配置并启动，节点分组选择 `PROXY`，节点是 `美国 SOCKS5`。
+在手机打开 [FlClash](https://github.com/concord-net/FlClash/releases/) → 配置／订阅 → 添加配置 → 从链接导入 → 粘贴刚才的订阅链接 → 导入。选中新配置并启动，节点分组选择 `PROXY`，节点是 `美国 SOCKS5`。
 
 开启后可以用手机浏览器打开 <https://ifconfig.me/>，出口 IP 应该显示为你刚买的 VPS 公网 IP。连接正常后，再继续下面的订阅步骤。
 
