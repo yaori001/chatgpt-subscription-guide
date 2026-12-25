@@ -1,3 +1,3 @@
-# WireGuard private keys and generated client profiles
+# Never commit private keys or generated proxy credentials.
 *.key
 *.conf

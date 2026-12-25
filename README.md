@@ -1,262 +1,168 @@
-# 自建 VPN / 代理教程：从一台 VPS 搭起自己的“梯子”
+# ChatGPT 订阅教程（万事达卡 / VISA + Google Play）
 
-一套可以照着做的入门教程：用 **WireGuard** 在 Linux VPS 上搭一个个人 VPN，让自己的电脑、手机通过这台服务器上网。默认路线是 WireGuard：开源、配置短、速度快，Windows、macOS、Linux、iOS、Android 都有官方客户端。
+保姆级安卓教程：从自建 SOCKS5 网络节点、准备卡片和 Google 账号，到在 Google Play 订阅 ChatGPT Plus，再到取消自动续费。
 
-> **使用提醒**：请先确认你所在地区允许自建和使用 VPN／代理，并遵守服务器提供商的服务条款。不要用它从事违法活动、攻击他人网络或违反你所访问服务的条款。自建隧道不等于匿名，WireGuard 也不保证能通过所有网络。
+> 本教程是个人经验分享，不是 OpenAI、Google 或任何银行的官方文档。套餐、价格、界面和地区可用性会变化，请以 App 和官网实时显示为准；请遵守所在地区法律及服务条款。不要向任何人泄露密码、验证码、卡号或安全码。
 
-## 目录
+本教程讲安卓，苹果的下一期再讲。
 
-1. [准备清单](#1-准备清单)
-2. [准备 VPS 和网络](#2-准备-vps-和网络)
-3. [生成密钥](#3-生成密钥)
-4. [配置服务器](#4-配置服务器)
-5. [启动并检查服务器](#5-启动并检查服务器)
-6. [配置客户端](#6-配置客户端)
-7. [连不上怎么排查](#7-连不上怎么排查)
-8. [多设备、加新设备与撤掉设备](#8-多设备加新设备与撤掉设备)
-9. [安全与维护](#9-安全与维护)
-10. [官方资料](#10-官方资料)
+## 整体流程
 
-## 1. 准备清单
-
-- 一台 **KVM 架构的 Linux VPS**（OpenVZ／LXC 不一定能运行 WireGuard 内核模块），带独立公网 IPv4。示例使用 Ubuntu 24.04，Debian 12 的命令基本相同。
-- VPS 的 `root` 密码或 SSH 密钥，以及云厂商控制台（用来放行防火墙端口）。
-- 一台测试用的客户端设备：Windows、macOS、Linux 电脑，或 iPhone、Android 手机。
-- **不要**提前购买“一键脚本”“共享节点”。本教程只使用系统软件源里的 WireGuard。
-
-先确认你能登录 VPS：
-
-```bash
-ssh root@你的服务器公网IP
-```
-
-下文命令中所有尖括号 `<...>` 都是占位符，需要换成真实值；配置文件里的 `<...>` 不能原样保留。
-
-## 2. 准备 VPS 和网络
-
-### 2.1 安装软件
-
-登录服务器后安装 WireGuard、iptables（处理转发和 NAT）以及可选的二维码工具：
-
-```bash
-sudo apt update
-sudo apt install -y wireguard iptables qrencode
-```
-
-### 2.2 记下两样东西
-
-```bash
-# 记下公网 IPv4，后面填到客户端的 Endpoint
-curl -4 -s https://ifconfig.me
-
-# 查默认网卡名：看 "dev" 后面的那个名字，例如 eth0、ens3
-ip -4 route show default
-```
-
-下面把默认网卡名统一写作 `eth0`。**如果你的结果不是 `eth0`，后面服务器配置里的每一处 `eth0` 都要替换掉。**
-
-### 2.3 放行端口
-
-1. 在云厂商控制台的**安全组／防火墙**里添加入站规则：协议 **UDP**，端口 **51820**，来源 `0.0.0.0/0`。
-2. 如果服务器上启用了 UFW，再执行：
-
-```bash
-sudo ufw allow 51820/udp
-sudo ufw route allow in on wg0 out on eth0
-```
-
-没启用 UFW 就不需要执行这两条。若使用 firewalld、nftables 或云厂商的其他防火墙，思路相同：放行 UDP 51820，并允许 `wg0` 转发出站。
-
-## 3. 生成密钥
-
-每台设备有自己独立的密钥对。下面在服务器上生成**服务器**和**第一台客户端**的密钥：
-
-```bash
-sudo -i
-umask 077
-install -d -m 700 /etc/wireguard
-cd /etc/wireguard
-wg genkey | tee server.key | wg pubkey > server.pub
-wg genkey | tee client1.key | wg pubkey > client1.pub
-exit
-```
-
-查看需要填进配置的四个值：
-
-```bash
-sudo cat /etc/wireguard/server.key   # 服务器配置用
-sudo cat /etc/wireguard/server.pub   # 客户端配置用
-sudo cat /etc/wireguard/client1.key  # 客户端配置用
-sudo cat /etc/wireguard/client1.pub  # 服务器配置用
-```
-
-私钥等同于设备身份，**不要发到群里、评论区，也不要提交到 Git 仓库**。
-
-## 4. 配置服务器
-
-用 `sudo nano /etc/wireguard/wg0.conf`（或你熟悉的编辑器）新建文件，填入以下内容：
-
-```ini
-[Interface]
-Address = 10.66.66.1/24
-ListenPort = 51820
-PrivateKey = <服务器私钥>
-
-# 把下面两行里的 eth0 都换成第 2.2 步查到的默认网卡名
-PostUp = iptables -A FORWARD -i %i -j ACCEPT; iptables -A FORWARD -o %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
-PostDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -D FORWARD -o %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
-
-[Peer]
-PublicKey = <client1 公钥>
-AllowedIPs = 10.66.66.2/32
-```
-
-这里做了三件事：
-
-- `Address = 10.66.66.1/24`：给 VPN 内网用 `10.66.66.0/24`，服务器自己是 `.1`。
-- `[Peer]` + `AllowedIPs = 10.66.66.2/32`：只允许持有对应私钥的 `client1` 使用 `.2` 这个地址。
-- `PostUp`／`PostDown`：启动时打开 IPv4 转发和 NAT，让客户端能把流量送出服务器。
-
-接着开启系统的 IPv4 转发，给配置文件和启动脚本设置合适的权限，并设置开机自启：
-
-```bash
-echo 'net.ipv4.ip_forward=1' | sudo tee /etc/sysctl.d/99-wireguard.conf
-sudo sysctl --system
-sudo chmod 600 /etc/wireguard/wg0.conf
-sudo chmod 700 /etc/wireguard
-sudo systemctl enable --now wg-quick@wg0
-```
-
-## 5. 启动并检查服务器
-
-```bash
-sudo systemctl status wg-quick@wg0 --no-pager
-sudo wg show
-```
-
-看到 `interface: wg0`、监听端口 `51820` 和 `peer:` 条目，就说明服务器端已经启动。此时还没有客户端连上来，所以暂时不会显示 `latest handshake`。
-
-如果启动失败，直接查看具体报错：
-
-```bash
-sudo journalctl -u wg-quick@wg0 -n 50 --no-pager
-```
-
-常见原因是：配置里还留着 `<...>`、私钥或公钥抄错、`iptables` 没有安装、网卡名没替换。修改配置后执行：
-
-```bash
-sudo systemctl restart wg-quick@wg0
-```
-
-## 6. 配置客户端
-
-在服务器上用 `sudo nano /etc/wireguard/client1.conf` 新建客户端配置，填入：
-
-```ini
-[Interface]
-PrivateKey = <client1 私钥>
-Address = 10.66.66.2/32
-DNS = 1.1.1.1
-
-[Peer]
-PublicKey = <服务器公钥>
-Endpoint = <服务器公网IP>:51820
-AllowedIPs = 0.0.0.0/0
-PersistentKeepalive = 25
-```
-
-- `Endpoint`：第 2.2 步记下的服务器公网 IPv4，加上 `:51820`。域名也可以，但必须是能解析到该 IP 的域名。
-- `AllowedIPs = 0.0.0.0/0`：把所有 IPv4 流量都送进隧道（全局模式）。只想访问 VPN 内部的话，改成 `AllowedIPs = 10.66.66.0/24`。
-- `DNS = 1.1.1.1`：让客户端在隧道里使用这个 DNS；如果 VPS 网络访问不了它，换成 `8.8.8.8` 等可用解析器。
-- `PersistentKeepalive = 25`：客户端位于 NAT 后面时，每 25 秒发一个保活包，保持连接。
-
-本教程只配置了 IPv4；客户端开启的 IPv6 流量不会进入隧道，需要时请另行配置并确认服务器支持。
-
-给配置文件权限并把它传到客户端设备：
-
-```bash
-sudo chmod 600 /etc/wireguard/client1.conf
-```
-
-传输可以用你自己信任的方式，不要把含私钥的文件发到公开群或公开仓库。手机可以扫码导入（先在服务器上安装 `qrencode`）：
-
-```bash
-sudo qrencode -t ansiutf8 < /etc/wireguard/client1.conf
-```
-
-在手机安装 WireGuard 官方 App 后扫描终端里的二维码即可。
-
-客户端操作：
-
-- **Windows／macOS／iOS／Android**：从 [WireGuard 官方安装页](https://www.wireguard.com/install/) 获取对应客户端 → 导入 `client1.conf`（或扫码）→ 打开隧道开关。
-- **Linux 命令行**：把文件放到 `/etc/wireguard/wg0.conf`，执行 `sudo wg-quick up wg0` 启动，`sudo wg-quick down wg0` 关闭。
-
-连接成功后验证两处：
-
-1. 在服务器执行 `sudo wg show`，`peer` 下应出现 `latest handshake` 和收发字节数。
-2. 在开启了隧道的客户端访问 [ifconfig.me](https://ifconfig.me/)，显示的出口 IP 应该是 VPS 的公网 IP。
-
-## 7. 连不上怎么排查
-
-按顺序检查，别上来就重装系统：
-
-| 现象 | 先检查什么 |
-|---|---|
-| 客户端一直没握手，服务器 `sudo wg show` 也没有 `latest handshake` | 云安全组和系统防火墙是否放行 **UDP 51820**；`Endpoint` 的 IP、端口是否写对；两端的公钥是否抄对；服务器 `sudo ss -lunp \| grep 51820` 是否在监听。 |
-| 有 `latest handshake`，但打不开网页 | 服务器 `sysctl net.ipv4.ip_forward` 是否为 `1`；`wg0.conf` 里的 `eth0` 是否替换成真实网卡名；`PostUp` 是否成功执行。看 `sudo journalctl -u wg-quick@wg0 -n 50 --no-pager`。 |
-| 能 ping 通 `10.66.66.1`，但域名打不开或 IP 网站也打不开 | 先试 `ping 1.1.1.1` 区分 DNS 和转发问题；反向检查客户端的 `DNS`、服务器是否允许转发和出站。 |
-| 同一个配置，家里 Wi-Fi 能用，校园网／公司网或手机流量不能用 | 这些网络可能拦截了 UDP；可先在客户端 `[Interface]` 里加一行 `MTU = 1280` 再试。若 UDP 被整体阻断，WireGuard 这类通用 VPN 可能无法在该网络使用，不要把它当作“任何网络都能连”的工具。 |
-| 服务器上提示 `iptables: command not found` | 执行 `sudo apt install -y iptables` 后重启 `wg-quick@wg0`。 |
-
-WireGuard 的设计目标是简单、高效的加密隧道，**不是伪装流量**。它的端口被网络策略阻断时，换端口也未必能解决；请根据所在地区的法律和网络规定选择合规方案。
-
-## 8. 多设备、加新设备与撤掉设备
-
-**加第二台设备**：为新设备单独生成一对密钥，不要复制 `client1` 的私钥。
-
-```bash
-sudo -i
-umask 077
-install -d -m 700 /etc/wireguard
-cd /etc/wireguard
-wg genkey | tee client2.key | wg pubkey > client2.pub
-exit
-```
-
-在服务器 `wg0.conf` 末尾追加一段，然后 `sudo systemctl restart wg-quick@wg0`：
-
-```ini
-[Peer]
-PublicKey = <client2 公钥>
-AllowedIPs = 10.66.66.3/32
-```
-
-新设备的 `clientN.conf` 使用 `client2` 的私钥，`Address = 10.66.66.3/32`。每多一台设备就换一个新 IP，例如 `.4`、`.5`。
-
-**设备丢失或不再使用**：从 `wg0.conf` 里删掉它对应的整个 `[Peer]` 段，再执行 `sudo systemctl restart wg-quick@wg0`。这就是 WireGuard 的“吊销”方式——没有单独改密码的步骤，删除公钥即可。
-
-**关闭 VPN 服务**：
-
-```bash
-sudo systemctl disable --now wg-quick@wg0
-```
-
-## 9. 安全与维护
-
-- **私钥不泄露**：`server.key`、`client*.key` 和含私钥的 `.conf` 文件都不要提交到 Git，不要截图分享。仓库的 `.gitignore` 已挡住常见密钥和配置文件。
-- **一人一密钥**：不要多人共用一份配置；有人退出就删掉对应 `[Peer]`。
-- **不要把服务器变成公共代理**：只在服务端填你自己设备的公钥和 `/32` 地址。
-- **及时更新系统**：定期执行 `sudo apt update && sudo apt upgrade`，只开放必要的端口；SSH 建议用密钥登录并关闭密码登录。
-- **认清它能做什么**：VPN 只保护客户端到你的 VPS 这一段；VPS 提供商仍能看到你访问的目的地址和流量特征。自建不等于匿名，不应用于违法用途。
-- **更换服务器或 IP**：更新客户端 `Endpoint` 即可；如果重新生成服务器密钥，所有客户端都要换成新的服务器公钥。
-
-## 10. 官方资料
-
-- [WireGuard 官方网站](https://www.wireguard.com/)
-- [WireGuard 官方安装页（各平台客户端与系统包）](https://www.wireguard.com/install/)
-- [WireGuard 快速开始与密钥生成](https://www.wireguard.com/quickstart/)
-- [WireGuard 协议与密码学说明](https://www.wireguard.com/protocol/)
+1. **准备网络**：买一台美国 VPS，在终端运行一键脚本，拿到 FlClash 订阅链接。
+2. **准备账号**：开启手机上的 Google 移动服务，注册一个 Google 账号。
+3. **准备支付**：准备 Mastercard／VISA 卡，在 Google Play 里绑定。
+4. **订阅与取消**：在 Google Play 下载 ChatGPT → 订阅 Plus → 需要时取消续费。
 
 ---
+
+## 1. 准备网络：自建 SOCKS5 + FlClash
+
+如果手机已经能正常使用 Google Play 和 ChatGPT，可以跳过这一节。这一节只是一小部分，完整订阅步骤从第 2 节开始。
+
+### 1.1 购买 VPS
+
+1. 打开教程购买入口：<https://www.1zero.cn/tianyiZCQMHQBW>，随便点开一个产品。
+2. 在左侧商品分类里找到「跨境电商｜双ISP」，选择 **美国宽ISP A区** 或 **美国宽ISP B区** 都可以。
+3. 系统选择 **Ubuntu-24.04**（页面可能显示为 `Ubuntu-24.04.1-x64`）。截图里的实例是 2 核 2GB 的 A 型；具体配置、价格和库存以你下单时的页面为准。
+4. 购买完成后进入控制台，点「管理实例」，记下 **IP 地址、用户名、密码、端口**。端口默认是 `22`，如果显示的不是 22，以控制台里的为准。
+
+### 1.2 用 GMSSH 连接服务器
+
+1. 打开 <https://www.gmssh.com/> 下载并安装 GMSSH。
+2. 打开后点「立即添加」，按下面填写：
+   - **机器名称**：随便填
+   - **Host 地址**：填 1.1 里拿到的 IP
+   - **端口**：默认 `22`，有变化就看控制台
+   - **用户名**：控制台里的用户名，一般是 `root`
+   - **验证方式**：选「密码」，填写控制台里的密码
+3. 点「添加」。添加好后进入这台服务器的卡片，点击终端图标「进入终端模式」。
+4. 看到类似 `root@xxx:~#` 的命令行提示符，就可以执行下一步了。
+
+### 1.3 执行一键部署脚本
+
+在 GMSSH 的终端里粘贴下面整行命令并回车：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/yaori001/chatgpt-subscription-guide/main/install.sh | sudo bash
+```
+
+等待脚本自动安装并自检。最后看到 `SOCKS5 代理部署成功`，把 **FlClash 订阅链接** 下面那一整行复制下来：
+
+```text
+http://你的服务器公网IP:8787/sub/一串随机字符.yaml
+```
+
+如果手机打不开订阅链接，先到云厂商控制台的安全组／防火墙，确认已放行入站 **TCP 8787**（订阅链接）和 **TCP 1080**（代理端口）。Ubuntu 的 UFW 如果已启用，脚本会自动加规则。
+
+### 1.4 把订阅导入 FlClash
+
+在手机打开 FlClash → 配置／订阅 → 添加配置 → 从链接导入 → 粘贴刚才的订阅链接 → 导入。选中新配置并启动，节点分组选择 `PROXY`，节点是 `美国 SOCKS5`。
+
+开启后可以用手机浏览器打开 <https://ifconfig.me/>，出口 IP 应该显示为你刚买的 VPS 公网 IP。连接正常后，再继续下面的订阅步骤。
+
+> 完整的脚本说明、重置密码和排错方法放在文末[附录](#附录一键脚本说明)。
+
+---
+
+## 2. 办一张 Mastercard／VISA 卡
+
+- 需要一张卡面带有 **Mastercard（万事达）** 或 **VISA** 标识的信用卡／借记卡。只有银联标识的卡绑不上 Google Play，不用拿它反复试。
+- 不要求是哪一家银行。我自己用中行、招行、工行的 VISA 卡都绑成功过；截图里两张工行卡长得一样，但只有带 VISA 标识的那张能用。这是个人经验，能不能通过还要看发卡行和 Google 的风控。
+- 手上有符合要求的卡就直接用，没有再去办。建议同时确认卡片已开通境外线上支付，账单地址填写你在银行登记的真实地址。
+
+## 3. 打开手机的 Google 基础服务
+
+打开手机「设置」，搜索「谷歌」或「Google」。不同品牌的位置不一样，搜一下最快。找到 **Google 移动服务**（有的手机叫「谷歌基础服务」）并打开开关。
+
+不打开这个开关，Google Play 可能都打不开，别先怀疑是自己哪里操作错了。
+
+## 4. 注册 Google 账号
+
+1. 用手机浏览器打开 <https://www.google.com/>，点右上角「登录」→「创建账号」→ 选「个人用途」。用手机浏览器操作，一般会直接进入手机验证码流程；用电脑或者在 Google Play 里注册，有时会要求扫码发短信。
+2. 按页面填写名字、生日、性别。生日按真实的填，账号必须成年；填得太小会被当成未成年人账号，很多功能用不了。
+3. 选一个邮箱名，用 Google 推荐的或者自己起一个都可以。
+4. 设置密码并记好，别过两天自己忘了。
+5. 按页面提示完成手机号验证。我录教程时用 +86 的国内手机号能收到验证码；你的号码能否使用，以页面实时提示为准。尽量用自己的号码。
+6. 从手机自带的应用商店搜索并安装 Google Play，然后用刚才注册的 Google 账号登录。
+
+从头到尾用同一个 Google 账号：Google Play 登录它，ChatGPT 也用它登录。
+
+> Google Play 的商店地区很关键。如果搜不到 ChatGPT，通常是你当前账号的地区不支持，具体以 App 显示和官方说明为准。
+
+## 5. 在 Google Play 绑定卡片
+
+1. 打开 Google Play，点右上角头像 →「付款和订阅」→「支付方式」。
+2. 点「添加信用卡或借记卡」，填写卡号、有效期和卡背面的三位数安全码（CVV）。
+3. 按页面填写账单地址，点「保存卡」。
+4. 返回「支付方式」看一眼，卡已经出现在列表里就是绑好了。
+
+如果这里一直加不上，可以回到「付款和订阅」点最下面的「更多支付设置」，跳转到网页后按页面提示再添加一次。
+
+**注意**：CVV 安全码不要给任何人看，截图问人时记得挡上；卡号、有效期、账单地址也不要发到群里或评论区。
+
+## 6. 下载 ChatGPT 并订阅 Plus
+
+1. 在 Google Play 搜索 `ChatGPT`。安装前看一眼开发者，必须是 **OpenAI**，仿冒应用很多。
+2. 安装后打开，用第 4 步的那个 Google 账号登录。
+3. 点上面的「获取 Plus」；有的人显示「升级」或「重新订阅 Plus」，都是一个意思。要是上面没有按钮，点左上角再点头像，在设置里也能找到升级入口。
+4. 点页面底部的黑色按钮，会弹出 Google 的付款页。**先别急着点**，核对金额和付款卡。
+   - 我录制时显示的是 **US$19.99／月，税另算**；你的价格可能不同，以付款页实时显示为准。
+   - 确认卡是你刚绑定的那张，金额对不对；差得太多就停下来看清楚。
+5. 都没问题再点「订阅」，等它显示成功。
+
+## 7. 取消自动续费，别白扣钱
+
+ChatGPT 会员每个月自动扣费。只想用一个月的话，记得在 Google Play 里取消，最好提前三天：
+
+1. 打开 Google Play → 点右上角头像 →「付款和订阅」→「订阅」。
+2. 找到 ChatGPT → 点「取消订阅」并按提示确认。
+
+**光把 App 删掉不会取消订阅，照样会扣钱。** 正常取消后，当月已经付费的会员权益还能继续用到这一期结束。在哪里买的就在哪里取消：在 Google Play 买的就回 Google Play 取消。
+
+## 8. 常见问题与安全提醒
+
+- **Google Play 搜不到 ChatGPT**：先检查 Google Play 登录的是不是同一个账号、网络是否正常、账号地区是否支持。
+- **卡绑不上**：确认卡面有 Mastercard／VISA 标识、已开通境外线上支付、账单地址真实准确。不要连续反复试，必要时问发卡行或 Google 客服。
+- **付款被拒**：依次核对卡号／有效期／安全码／账单地址、余额是否够付税费和汇率差、银行是否开启境外线上支付、你和发卡行所在地区是否符合要求。别反复点，联系银行或官方客服。
+- **账号安全**：密码、邮箱验证码、短信验证码、CVV 安全码不给任何人。不买代充、不共享账号，不要相信「绝对安全、绝不封号」的承诺。
+- **评论区提问**：只发报错文字，不要发完整卡片截图、卡号、验证码。
+
+---
+
+## 附录：一键脚本说明
+
+脚本源码在仓库的 [`install.sh`](install.sh)，只支持 **Ubuntu 24.04** 的 root 终端（带 systemd 的正常 VPS）。
+
+### 它会做什么
+
+- 安装 Ubuntu 软件源里的 `dante-server`，创建一个随机弱权限账号，只允许带账号密码的 **SOCKS5（TCP）** 连接，阻止通过代理访问内网和云厂商元数据地址。
+- 生成带随机账号、密码的 FlClash 配置；节点名 `美国 SOCKS5`，代理组 `PROXY`，规则全部走代理。
+- 在 **TCP 8787** 启动一个轻量订阅服务，用随机路径保护；其他路径一律返回 404，也不会列出目录。
+- 两个服务都注册为 systemd 开机自启；UFW 已启用时自动放行 TCP 1080 和 TCP 8787。
+- 自动测试订阅链接和真实代理出口，成功后打印订阅链接并保存到 `/root/socks5-proxy-info.txt`（仅 root 可读）。
+
+### 常用命令
+
+```bash
+# 再次查看自己的订阅链接和代理账号、密码
+sudo cat /root/socks5-proxy-info.txt
+
+# 查看两个服务的运行状态
+sudo systemctl status danted socks5-sub --no-pager
+
+# 查看代理日志
+sudo journalctl -u danted -n 50 --no-pager
+
+# 重新生成密码和订阅链接（旧链接立即失效）
+curl -fsSL https://raw.githubusercontent.com/yaori001/chatgpt-subscription-guide/main/install.sh | sudo bash -s -- --reset
+```
+
+### 排错速查
+
+- **终端执行脚本报错**：确认系统是 Ubuntu 24.04、使用 root 或 `sudo` 执行；把完整报错发出来（不要带出密码）。
+- **订阅链接打不开**：先确认复制完整；再检查云厂商安全组是否放行入站 TCP 8787，代理端口 TCP 1080 是否放行；在终端运行 `sudo systemctl status danted socks5-sub --no-pager` 看两个服务是否都是 `active`。
+- **FlClash 导入成功但上不了网**：检查安全组是否放行 TCP 1080；在 FlClash 中选 `PROXY` 分组和 `美国 SOCKS5` 节点。本脚本的 SOCKS5 只支持 TCP，UDP 未启用。
+
+> 安全提示：这是传统的 SOCKS5 账号密码代理，链路没有额外加密，不要用来传输敏感信息或用于违法用途。订阅链接里含有代理密码，等同于账号，不要发到公开群、评论区或录进公开教程。脚本只适合自己使用，不要把它改成对所有人开放的无密码代理。
 
 最后更新：2026-12-25
