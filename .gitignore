@@ -1,0 +1,3 @@
+# WireGuard private keys and generated client profiles
+*.key
+*.conf
