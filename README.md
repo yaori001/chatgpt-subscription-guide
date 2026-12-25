@@ -6,6 +6,7 @@
 </p>
 
 <p align="center">
+  <a href="#完整视频">完整视频</a> ·
   <a href="#1-准备网络自建-socks5--flclash">准备网络</a> ·
   <a href="#2-办一张-mastercardvisa-卡">办卡</a> ·
   <a href="#3-打开手机的-google-基础服务">Google 服务</a> ·
@@ -25,12 +26,19 @@
   <code>SOCKS5 + FlClash</code>
 </p>
 
+## 完整视频
+
+https://github.com/user-attachments/assets/6cd0e696-3140-41bb-9519-c27474eec617
+
+*▶ 完整视频（04:25，无声画面版，内嵌 720p）。也可以[查看 1080p 原片](docs/videos/full-tutorial-1080p.mp4)；所有分节视频都在 [docs/videos](docs/videos)。*
+
 > 本教程是个人经验分享，不是 OpenAI、Google 或任何银行的官方文档。套餐、价格、界面和地区可用性会变化，请以 App 和官网实时显示为准；请遵守所在地区法律及服务条款。不要向任何人泄露密码、验证码、卡号或安全码。
 >
 > 本教程讲安卓，苹果的下一期再讲。
 
 ## 目录
 
+- [完整视频](#完整视频)
 - [整体流程](#整体流程)
 - [1. 准备网络：自建 SOCKS5 + FlClash](#1-准备网络自建-socks5--flclash)
   - [1.1 购买 VPS](#11-购买-vps)
@@ -153,11 +161,19 @@ http://你的服务器公网IP:8787/sub/一串随机字符.yaml
 - 不要求是哪一家银行。我自己用中行、招行、工行的 VISA 卡都绑成功过；截图里两张工行卡长得一样，但只有带 VISA 标识的那张能用。这是个人经验，能不能通过还要看发卡行和 Google 的风控。
 - 手上有符合要求的卡就直接用，没有再去办。建议同时确认卡片已开通境外线上支付，账单地址填写你在银行登记的真实地址。
 
+**▶ 本节视频：办卡（30 秒，无声）**
+
+https://github.com/user-attachments/assets/ab070d7b-b803-4a85-87f9-08b74bb55883
+
 ## 3. 打开手机的 Google 基础服务
 
 打开手机「设置」，搜索「谷歌」或「Google」。不同品牌的位置不一样，搜一下最快。找到 **Google 移动服务**（有的手机叫「谷歌基础服务」）并打开开关。
 
 不打开这个开关，Google Play 可能都打不开，别先怀疑是自己哪里操作错了。
+
+**▶ 本节视频：打开 Google 基础服务（23 秒，无声）**
+
+https://github.com/user-attachments/assets/efc4e1ab-789a-425b-ac48-91cfc10c759b
 
 ## 4. 注册 Google 账号
 
@@ -172,6 +188,10 @@ http://你的服务器公网IP:8787/sub/一串随机字符.yaml
 
 > Google Play 的商店地区很关键。如果搜不到 ChatGPT，通常是你当前账号的地区不支持，具体以 App 显示和官方说明为准。
 
+**▶ 本节视频：注册 Google 账号（1 分 18 秒，无声）**
+
+https://github.com/user-attachments/assets/0ab93852-b294-498a-8a4d-044cd23bd376
+
 ## 5. 在 Google Play 绑定卡片
 
 1. 打开 Google Play，点右上角头像 →「付款和订阅」→「支付方式」。
@@ -183,6 +203,10 @@ http://你的服务器公网IP:8787/sub/一串随机字符.yaml
 
 **注意**：CVV 安全码不要给任何人看，截图问人时记得挡上；卡号、有效期、账单地址也不要发到群里或评论区。
 
+**▶ 本节视频：在 Google Play 绑定卡片（39 秒，无声）**
+
+https://github.com/user-attachments/assets/9756a525-58d8-4d2b-99f6-8fe1b5528388
+
 ## 6. 下载 ChatGPT 并订阅 Plus
 
 1. 在 Google Play 搜索 `ChatGPT`。安装前看一眼开发者，必须是 **OpenAI**，仿冒应用很多。
@@ -193,6 +217,10 @@ http://你的服务器公网IP:8787/sub/一串随机字符.yaml
    - 确认卡是你刚绑定的那张，金额对不对；差得太多就停下来看清楚。
 5. 都没问题再点「订阅」，等它显示成功。
 
+**▶ 本节视频：下载 ChatGPT 并订阅 Plus（52 秒，无声）**
+
+https://github.com/user-attachments/assets/43b8b735-20e6-4043-84b3-dd284794ed79
+
 ## 7. 取消自动续费，别白扣钱
 
 ChatGPT 会员每个月自动扣费。只想用一个月的话，记得在 Google Play 里取消，最好提前三天：
@@ -201,6 +229,10 @@ ChatGPT 会员每个月自动扣费。只想用一个月的话，记得在 Googl
 2. 找到 ChatGPT → 点「取消订阅」并按提示确认。
 
 **光把 App 删掉不会取消订阅，照样会扣钱。** 正常取消后，当月已经付费的会员权益还能继续用到这一期结束。在哪里买的就在哪里取消：在 Google Play 买的就回 Google Play 取消。
+
+**▶ 本节视频：取消自动续费（23 秒，无声）**
+
+https://github.com/user-attachments/assets/6f3a9ef0-36e0-43fb-9044-e419478c5fb5
 
 ## 8. 常见问题与安全提醒
 
